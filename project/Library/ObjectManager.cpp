@@ -65,7 +65,6 @@ void ObjectManager::Draw()
 		if (obj == nullptr || obj->DestroyRequested())
 			continue;
 		obj->Draw();
-		//DebugLogText::GetInstance()->Log(LogLevel::INFO, obj->GetTag() + "Draw");
 	}
 }
 

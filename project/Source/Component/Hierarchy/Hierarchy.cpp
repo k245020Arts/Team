@@ -130,7 +130,7 @@ void Hierachy::DrawHierarchy(BaseObject* _obj)
 		for (BaseObject* child : _obj->GetChildren()) {
 			DrawHierarchy(child);
 		}
-		ImGui::TreePop();  // ここを忘れずに！
+		ImGui::TreePop();
 	}
 }
 
