@@ -126,15 +126,6 @@
       "priority": 50,
       "weight": 30
     },
-    "BossSpecialSmallAttack2": {
-      "addWeight": 0,
-      "attackState": true,
-      "distance": 0.0,
-      "id": "BossSpecialSmallAttack2",
-      "maxAction": 1,
-      "priority": 1,
-      "weight": 0
-    },
     "BossWalk": {
       "addWeight": 0,
       "attackState": false,
