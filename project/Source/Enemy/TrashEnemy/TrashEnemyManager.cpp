@@ -24,9 +24,7 @@
 #include "../../Common/ResourceLoader/ResourceLoader.h"
 
 TrashEnemyManager::TrashEnemyManager()
-{
-	player = FindGameObjectWithTag<Object3D>("PLAYER");
-	
+{	
 	enemyGroup = new TrashEnemyGroup;
 	trashEnemy = nullptr;
 
@@ -109,7 +107,12 @@ void TrashEnemyManager::Draw()
 	}
 }
 
-void TrashEnemyManager::CreateEnemy(VECTOR3 _pos, int meleeSpawnCounter, int rangedSpawnCounter)
+void TrashEnemyManager::PlayerSettig()
+{
+	player = FindGameObjectWithTag<Object3D>("PLAYER");
+}
+
+void TrashEnemyManager::CreateEnemy(const VECTOR3& _pos, const int& meleeSpawnCounter, const int& rangedSpawnCounter)
 {
 	setPos = _pos;
 	//同じ種類の敵を何体出すか
@@ -132,7 +135,7 @@ void TrashEnemyManager::CreateEnemy(VECTOR3 _pos, int meleeSpawnCounter, int ran
 			numTypeCounter++;
 			spawnCounter = 0;
 		}
-		//
+		//どこのポイントを追いかけるか決めるときにポイントの上限を超えたら最初に戻す
 		runPoint++;
 		if (runPoint >= wayPointOffsets.size())
 			runPoint = 0;
@@ -143,18 +146,20 @@ void TrashEnemyManager::CreateEnemy(VECTOR3 _pos, int meleeSpawnCounter, int ran
 		if (meleeSpawnCounter >= enemyCounter)//近距離の敵の生成
 		{
 			CreateData(resources[0],  i,EnemyType::MELEE);
+			//作った敵を近距離の敵のリストに入れる
 			enemyGroup->SetMeleeEnemy(trashEnemy);
 			continue;
 		}
 		else if (max >= enemyCounter)//遠距離の敵の生成
 		{
-			if(hasLeader)
+			if (hasLeader)//リーダーがいたら通常の遠距離の敵を生成する
 				CreateData(resources[1], i,EnemyType::RANGED);
-			else
+			else//リーダーがいなかったらリーダーを生成する
 			{
 				CreateData(resources[1], i,EnemyType::RANGED_LEADER);
 				hasLeader = true;
 			}
+			//作った敵を遠距離の敵のリストに入れる
 			enemyGroup->SetRangedEnemy(trashEnemy);
 			continue;
 		}
@@ -207,10 +212,6 @@ void TrashEnemyManager::ImguiDraw()
 			debugWaypoint = true;
 	}
 	
-	for (auto& way : wayPoint)
-	{
-		
-	}
     ImGui::End();
 }
 
@@ -227,7 +228,7 @@ VECTOR3 TrashEnemyManager::GetRangedLeaderPos()const
 void TrashEnemyManager::WayPointOffset()
 {
 	const int WaypointMax = 8;
-	const float Range = 1500.0f;// プレイヤー中心の半径
+	const float Range = 1500.0f;//半径
 
 	for (int i = 0; i < WaypointMax; i++)
 	{
@@ -250,7 +251,7 @@ std::vector<WayPoint> TrashEnemyManager::PlayerWayPoint()
 	wayPoint.clear();
 	
 	VECTOR3 playerPos = player->GetTransform()->position;
-	
+	//プレイヤーの周りにポイントを設置する
 	for (auto& itr : wayPointOffsets)
 	{
 		wayPoint.emplace_back(WayPoint(itr + playerPos, true));
@@ -272,7 +273,7 @@ std::vector<VECTOR3> TrashEnemyManager::GetWayPointPosition()
 	return _pos;
 }
 
-void TrashEnemyManager::CreateData(EnemyResource _resource, int _i, EnemyType _type)
+void TrashEnemyManager::CreateData(const EnemyResource& _resource, const int& _i, const EnemyType& _type)
 {
 	// 個別のenemyを作る
 	Object3D* e;
@@ -285,7 +286,7 @@ void TrashEnemyManager::CreateData(EnemyResource _resource, int _i, EnemyType _t
 	info.shape = CollsionInformation::SPHERE;
 	info.oneColl = false;
 	info.tag = CollsionInformation::Tag::ENEMY;
-	info.size = 1.0f;//
+	info.size = 1.0f;
 
 	RayCollider* collider3 = e->Component()->AddComponent<RayCollider>();
 	info.shape = CollsionInformation::RAY;
@@ -308,7 +309,7 @@ void TrashEnemyManager::CreateData(EnemyResource _resource, int _i, EnemyType _t
 
 	Physics* physics = e->Component()->AddComponent<Physics>();
 	physics->Start(GravityVec, Friction);
-	
+	//スポーンするポジションを決める
 	float rangeX = (float)GetRand(R_MAX * 2) - R_MAX;
 	float rangeY = (float)GetRand(R_MAX * 2) - R_MAX;
 	VECTOR3 pos = VECTOR3(rangeX, PosY, rangeY);
@@ -347,16 +348,17 @@ void TrashEnemyManager::CooperateAtk()
 			}
 		}
 	}
-	float rangedMaxCounter = 15.0f;
+	
+	const float RangedMaxCounter = 15.0f;
 	//遠距離の連携攻撃
 	if (enemyGroup->GetRangedZeroHpEnemy() <= 0)
 	{
 		rangedAtkCounter = 0.0f;
 		return;
 	}
-
+	//遠距離の敵のカウントを進めて、一定の値を超えたら連携攻撃を始める
 	rangedAtkCounter += Time::DeltaTimeRate();
-	if (rangedAtkCounter >= rangedMaxCounter)
+	if (rangedAtkCounter >= RangedMaxCounter)
 	{
 		startRangedAtk = true;
 		rangedAtkCounter = 0.0f;
